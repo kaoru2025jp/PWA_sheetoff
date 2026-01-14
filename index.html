@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>貸借対照表（流動性配列法・オプション調整モデル）</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ffffff">
+
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+    }
+    .container {
+      display: flex;
+      justify-content: center;
+      margin-top: 20px;
+    }
+    .column {
+      width: 220px;
+      padding: 10px;
+      border: 2px solid #000;
+      margin: 0 10px;
+    }
+    .divider {
+      width: 10px;
+      background-color: gray;
+      transition: background-color 0.3s;
+    }
+    input {
+      width: 80px;
+      margin: 5px;
+    }
+    .title {
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+    table {
+      margin: 20px auto;
+      border-collapse: collapse;
+      width: 60%;
+    }
+    th, td {
+      border: 1px solid #000;
+      padding: 6px;
+    }
+    .links a {
+      margin: 0 10px;
+      cursor: pointer;
+      color: blue;
+      text-decoration: underline;
+    }
+    .explanation {
+      display: none;
+      width: 70%;
+      margin: 15px auto;
+      text-align: left;
+      border: 1px solid #999;
+      padding: 10px;
+      background: #f9f9f9;
+    }
+  </style>
+</head>
+<body>
+
+<h2>貸借対照表（流動性配列法・オプション調整モデル）</h2>
+
+<div>
+  <label>B: <input type="number" id="b" value="1000"></label>
+  <label>O: <input type="number" id="o" value="10"></label>
+  <label>T1: <input type="number" id="t1" value="20"></label>
+  <label>T2: <input type="number" id="t2" value="30"></label>
+  <button onclick="calculate()">計算</button>
+  <button onclick="resetInputs()">リセット</button>
+</div>
+
+<div class="container">
+  <div class="column">
+    <div class="title">借方</div>
+    <p>流動資産: <span id="currentAssets">-</span></p>
+    <p>固定資産: <span id="fixedAssets">-</span></p>
+  </div>
+  <div class="divider" id="divider"></div>
+  <div class="column">
+    <div class="title">貸方</div>
+    <p>流動負債: <span id="currentLiabilities">-</span></p>
+    <p>資本金: <span id="capital">-</span></p>
+  </div>
+</div>
+
+<h3>重要指標（比率）</h3>
+<table>
+  <tr>
+    <th>指標名</th>
+    <th>計算式</th>
+    <th>値</th>
+  </tr>
+  <tr>
+    <td>流動比率</td>
+    <td>流動負債 / 流動資産</td>
+    <td id="ratio1">-</td>
+  </tr>
+  <tr>
+    <td>固定比率</td>
+    <td>流動資産 / 固定資産</td>
+    <td id="ratio2">-</td>
+  </tr>
+  <tr>
+    <td>固定長期適合率</td>
+    <td>流動負債 / 固定資産</td>
+    <td id="ratio3">-</td>
+  </tr>
+</table>
+
+<div class="links">
+  <a onclick="showExplanation('a')">① 説明A</a>
+  <a onclick="showExplanation('b')">② 説明B</a>
+  <a onclick="showExplanation('c')">③ 説明C</a>
+</div>
+
+<div id="exp-a" class="explanation">
+<b>説明A（差し押さえと流動性）</b><br>
+債権者が多数存在する場合、原則は平等配分ですが、  
+それを厳密に守ると流動性が失われる場合があります。  
+合理的なオプション調整は交換能力を高めます。
+</div>
+
+<div id="exp-b" class="explanation">
+<b>説明B（ゼロサム性）</b><br>
+オプション調整には「自分の利益＝他人の損失」という  
+現実的側面が存在することを正直に表現しています。
+</div>
+
+<div id="exp-c" class="explanation">
+<b>説明C（比率）</b><br>
+<ul>
+<li>流動比率 = 流動負債 / 流動資産</li>
+<li>固定比率 = 流動資産 / 固定資産</li>
+<li>固定長期適合率 = 流動負債 / 固定資産</li>
+</ul>
+</div>
+
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('service-worker.js');
+}
+
+function calculate() {
+  const B = +b.value, O = +o.value, T1 = +t1.value, T2 = +t2.value;
+  const fixedAssets = B - O * T1;
+  const capital = B - O * T2;
+  const currentAssets = O * T1;
+  const currentLiabilities = O * T2;
+
+  fixedAssetsSpan.textContent = fixedAssets;
+  capitalSpan.textContent = capital;
+  currentAssetsSpan.textContent = currentAssets;
+  currentLiabilitiesSpan.textContent = currentLiabilities;
+
+  ratio1.textContent = (currentLiabilities / currentAssets).toFixed(2);
+  ratio2.textContent = (currentAssets / fixedAssets).toFixed(2);
+  ratio3.textContent = (currentLiabilities / fixedAssets).toFixed(2);
+
+  divider.style.backgroundColor =
+    fixedAssets > capital ? 'red' :
+    fixedAssets < capital ? 'blue' : 'gray';
+}
+
+function resetInputs() {
+  document.querySelectorAll("input").forEach(i => i.value = '');
+  document.querySelectorAll("span").forEach(s => s.textContent = '-');
+  divider.style.backgroundColor = 'gray';
+}
+
+function showExplanation(type) {
+  document.querySelectorAll(".explanation").forEach(e => e.style.display = 'none');
+  document.getElementById("exp-" + type).style.display = 'block';
+}
+
+const fixedAssetsSpan = fixedAssets;
+const capitalSpan = capital;
+const currentAssetsSpan = currentAssets;
+const currentLiabilitiesSpan = currentLiabilities;
+</script>
+
+</body>
+</html>
